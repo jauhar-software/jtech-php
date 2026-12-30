@@ -47,6 +47,11 @@ Contoh implementasi lengkap ada di scaffold jtechverse/jtech-php-rest-api
 
 ## Changelog
 
+### v1.1.1
+
+- `Scheduler::runDue($now, force: true)` kini menjalankan **semua** event
+  (trigger manual/testing), bukan hanya melewati dedupe pada event yang due.
+
 ### v1.1.0
 
 - Fitur baru **schedule**: `Jtech\Schedule\Scheduler` + `ScheduledEvent`

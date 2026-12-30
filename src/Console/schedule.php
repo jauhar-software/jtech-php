@@ -106,7 +106,7 @@ if (!in_array($command, ['run', 'list'], true)) {
     echo "  " . $green('php jtech schedule:run') . " [--force]   Jalankan event yang due sekarang\n";
     echo "  " . $green('php jtech schedule:list') . "          Daftar event + status due\n";
     echo "\nOpsi:\n";
-    echo "  --force, -f        Abaikan dedupe menit yang sama (run)\n";
+    echo "  --force, -f        Jalankan semua event (abaikan cron & dedupe)\n";
     echo "  --file=<path>      File definisi schedule (default: app/Schedule/schedule.php)\n";
     echo "  --root=<path>      Override root project\n";
     exit($command === 'help' ? 0 : 1);

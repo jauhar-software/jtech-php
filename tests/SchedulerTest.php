@@ -60,6 +60,23 @@ final class SchedulerTest extends TestCase
         self::assertSame(2, $count);
     }
 
+    public function testForceRunsAllEventsRegardlessOfDue(): void
+    {
+        $ran = [];
+        $scheduler = new Scheduler(statePath: $this->statePath);
+        $scheduler->call(function () use (&$ran) {
+            $ran[] = 'midnight';
+        }, '0 0 * * *')->name('midnight');
+
+        $now = new DateTimeImmutable('2024-01-01 10:30');
+
+        $scheduler->runDue($now);
+        self::assertSame([], $ran);
+
+        $scheduler->runDue($now, force: true);
+        self::assertSame(['midnight'], $ran);
+    }
+
     public function testFailedEventIsCapturedNotThrown(): void
     {
         $scheduler = new Scheduler(statePath: $this->statePath);

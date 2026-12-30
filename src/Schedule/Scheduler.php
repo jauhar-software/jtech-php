@@ -131,7 +131,11 @@ final class Scheduler
     }
 
     /**
-     * Eksekusi semua event yang due pada $now.
+     * Eksekusi event yang due pada $now.
+     *
+     * Dengan $force = true, SEMUA event dijalankan apa pun jadwal cron-nya
+     * (mode trigger manual/testing) dan dedupe per-menit diabaikan.
+     * Tanpa force, hanya event due yang jalan dan dedupe per-menit berlaku.
      *
      * Kegagalan satu event tidak menghentikan event lain dan tidak
      * melempar keluar; hasilnya dilaporkan per event dan dicatat ke log.
@@ -143,7 +147,9 @@ final class Scheduler
         $now ??= new DateTimeImmutable('now');
         $results = [];
 
-        foreach ($this->dueEvents($now) as $event) {
+        $events = $force ? $this->events : $this->dueEvents($now);
+
+        foreach ($events as $event) {
             if (!$force && $this->alreadyRanThisMinute($event, $now)) {
                 $results[] = [
                     'event' => $event,
