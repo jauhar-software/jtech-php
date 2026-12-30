@@ -30,6 +30,7 @@ Syarat: PHP ≥ 8.2 dengan ekstensi PDO. Dependensi runtime: `nesbot/carbon`
 | `Jtech\Auth\Jwt` | JWT HS256 dengan secret dari `JWT_SECRET`/`APP_KEY` |
 | `Jtech\Auth\Bearer` | Bearer token HMAC bersecret server, diverifikasi ke hash token yang tersimpan |
 | `Jtech\Http\Requestor` | HTTP client fluent untuk memanggil API upstream |
+| `Jtech\Schedule\*` | Task scheduler: `Scheduler`, `ScheduledEvent` (callable/command + helper `everyMinutes/hourly/dailyAt/weeklyOn/...`), parser cron 5-field `CronExpression`, script `src/Console/schedule.php` (`run`/`list`, dedupe per menit) |
 | `Jtech\Support\*` | `Env` (parser `.env` sendiri, variabel proses menang), `Cache`, `Logger`, `Hash` (enkripsi AES-256-GCM), `Ulid`, `Str`, `Arr`, `Collection` |
 
 ## Kontrak auth (yang diasumsikan middleware bawaan)
@@ -45,6 +46,18 @@ Contoh implementasi lengkap ada di scaffold jtechverse/jtech-php-rest-api
 (register/login/me/logout + CRUD user).
 
 ## Changelog
+
+### v1.1.0
+
+- Fitur baru **schedule**: `Jtech\Schedule\Scheduler` + `ScheduledEvent`
+  (callable PHP atau command CLI `php jtech <cmd>`, helper interval
+  `everyMinute(s)`, `hourly(At)`, `daily(At)`, `weekly(On)`, `monthly(On)`,
+  `weekdays`, `weekends`), parser cron mandiri `CronExpression`
+  (range/list/step + semantik DOM/DOW klasik), dan script console
+  `src/Console/schedule.php` (`run [--force]`, `list`) yang memuat definisi
+  dari `app/Schedule/schedule.php`. Dedupe per-menit mencegah eksekusi ganda
+  saat `schedule:run` dipanggil cron tiap menit. Contoh implementasi ada di
+  scaffold jtechverse/jtech-php-rest-api (`php jtech schedule:run|list`).
 
 ### v1.0.3
 
