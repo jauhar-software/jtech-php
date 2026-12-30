@@ -1,0 +1,24 @@
+{
+    "name": "jauhar/jtech",
+    "type": "library",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Jtech\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    },
+    "authors": [
+        {
+            "name": "jauharimtikhan",
+            "email": "jauhar.imtikhan@gmail.com"
+        }
+    ],
+    "require": {},
+    "require-dev": {
+        "nesbot/carbon": "^3.17",
+        "vlucas/phpdotenv": "^5.8"
+    }
+}
