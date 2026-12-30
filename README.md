@@ -47,6 +47,10 @@ Contoh implementasi lengkap ada di scaffold jtechverse/jtech-php-rest-api
 
 ## Changelog
 
+### v1.1.2
+
+- Koreksi test suite untuk semantik `force` v1.1.1 (tidak mengubah kode runtime).
+
 ### v1.1.1
 
 - `Scheduler::runDue($now, force: true)` kini menjalankan **semua** event

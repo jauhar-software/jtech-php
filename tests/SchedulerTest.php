@@ -33,7 +33,7 @@ final class SchedulerTest extends TestCase
             $ran[] = 'midnight';
         }, '0 0 * * *')->name('midnight');
 
-        $results = $scheduler->runDue(new DateTimeImmutable('2024-01-01 10:30'), force: true);
+        $results = $scheduler->runDue(new DateTimeImmutable('2024-01-01 10:30'));
 
         self::assertSame(['every'], $ran);
         self::assertCount(1, $results);
