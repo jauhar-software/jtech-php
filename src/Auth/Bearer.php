@@ -97,6 +97,7 @@ class Bearer
         $payload = [
             'id' => $user->id,
             'name' => $user->name,
+            'email' => $user->email ?? null,
             'username' => $user->username ?? null,
             'role' => $user->role ?? null,
             'is_active' => $user->is_active ?? true,

@@ -46,6 +46,13 @@ Contoh implementasi lengkap ada di scaffold jtechverse/jtech-php-rest-api
 
 ## Changelog
 
+### v1.0.3
+
+- `BearerAuthMiddleware` kini me-reload user penuh dari DB setelah verifikasi
+  (sebelumnya controller menerima model hasil hydrate parsial dari
+  `Bearer::verify()` tanpa kolom selain payload, mis. tanpa `email`).
+  Payload `Bearer::verify()` juga kini menyertakan `email` bila ada.
+
 ### v1.0.2
 
 - `Auth\Bearer::verify()` kini mewajibkan baris `api_tokens` dengan hash token

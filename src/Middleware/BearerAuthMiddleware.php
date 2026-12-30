@@ -28,6 +28,14 @@ class BearerAuthMiddleware
                 return Response::error('Unauthorized', 401);
             }
 
+            // Bearer::verify mengembalikan user hasil hydrate parsial;
+            // reload baris penuh supaya controller menerima model utuh
+            // (email, role, is_active terbaru), sama seperti JwtAuthMiddleware.
+            $freshUser = User::find($user->id);
+            if ($freshUser) {
+                $user = $freshUser;
+            }
+
             $isActive = method_exists($user, 'isActive')
                 ? $user->isActive()
                 : (bool) ($user->is_active ?? true);
