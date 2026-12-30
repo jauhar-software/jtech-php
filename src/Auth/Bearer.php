@@ -81,13 +81,15 @@ class Bearer
             $apiToken = null;
         }
 
-        // Bila baris token tersimpan, hash-nya wajib cocok — ini yang
-        // membuat token hasil registrasi/login lama tidak bisa dipalsukan
-        // ulang setelah token diganti (logout/login baru).
-        if ($apiToken && !empty($apiToken->token)) {
-            if (!hash_equals((string) $apiToken->token, hash('sha256', $rawtoken))) {
-                return false;
-            }
+        // Token Bearer di framework ini backed-by-DB: baris api_tokens wajib
+        // ada dan hash-nya wajib cocok dengan token yang dikirim. Tanpa ini
+        // logout tidak bisa memvalidkan token (HMAC-nya sendiri masih benar),
+        // dan token lama tetap hidup setelah login ulang / logout.
+        if (!$apiToken || empty($apiToken->token)) {
+            return false;
+        }
+        if (!hash_equals((string) $apiToken->token, hash('sha256', $rawtoken))) {
+            return false;
         }
 
         $expiresAt = $apiToken?->expires_at ?? null;

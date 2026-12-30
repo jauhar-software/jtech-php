@@ -46,6 +46,12 @@ Contoh implementasi lengkap ada di scaffold jtechverse/jtech-php-rest-api
 
 ## Changelog
 
+### v1.0.2
+
+- `Auth\Bearer::verify()` kini mewajibkan baris `api_tokens` dengan hash token
+  yang cocok (sebelumnya token tanpa baris DB tetap lolos bila HMAC benar,
+  sehingga logout tidak mematikan token).
+
 ### v1.0.1
 
 - **Fix kritis:** `Database\Model` dan `Database\QueryBuilder` sebelumnya kosong
@@ -58,6 +64,8 @@ Contoh implementasi lengkap ada di scaffold jtechverse/jtech-php-rest-api
 - `Auth\Bearer`: signature kini dikunci secret server (`JWT_SECRET`/`APP_KEY`)
   dan diverifikasi terhadap hash token tersimpan (sebelumnya bisa dipalsukan
   hanya dengan user_id). Token lama v1.0.0 menjadi tidak valid — user login ulang.
+  Verifikasi juga mewajibkan baris `api_tokens` ada dengan hash yang cocok,
+  supaya logout/rotasi token benar-benar mematikan token lama.
 - `JwtAuthMiddleware`: perbaiki logika cek user aktif (`&&` → pemisahan yang benar).
 - `Route::dispatch()`: handler `fallback()` kini benar-benar dipakai; respons
   404 memakai envelope standar `{success:false, message}`.
