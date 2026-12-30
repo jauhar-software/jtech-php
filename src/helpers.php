@@ -27,7 +27,8 @@ if (!function_exists('database_path')) {
      */
     function database_path(string $path = ''): string
     {
-        return dirname(__DIR__) . '/database' . ($path ? DIRECTORY_SEPARATOR . $path : '');
+        $root = defined('ROOTPATH') ? ROOTPATH : dirname(__DIR__, 2);
+        return $root . '/database' . ($path ? DIRECTORY_SEPARATOR . $path : '');
     }
 }
 

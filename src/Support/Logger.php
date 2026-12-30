@@ -22,7 +22,8 @@ class Logger
     public static function getPath(): string
     {
         if (self::$logPath === null) {
-            self::$logPath = dirname(__DIR__, 2) . '/storage/logs';
+            $root = defined('ROOTPATH') ? ROOTPATH : dirname(__DIR__, 2);
+            self::$logPath = $root . '/storage/logs';
         }
         return self::$logPath;
     }

@@ -21,9 +21,17 @@ class Migrator
 
     private function ensureMigrationsTable(): void
     {
+        $driver = (string) $this->connection->getPdo()->getAttribute(\PDO::ATTR_DRIVER_NAME);
+
+        $primaryKey = match ($driver) {
+            'sqlite' => 'INTEGER PRIMARY KEY AUTOINCREMENT',
+            'pgsql' => 'SERIAL PRIMARY KEY',
+            default => 'INT AUTO_INCREMENT PRIMARY KEY',
+        };
+
         $this->connection->query("
             CREATE TABLE IF NOT EXISTS {$this->table} (
-                id INT AUTO_INCREMENT PRIMARY KEY,
+                id {$primaryKey},
                 migration VARCHAR(255) NOT NULL UNIQUE,
                 batch INT NOT NULL,
                 migrated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

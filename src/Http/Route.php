@@ -315,7 +315,11 @@ class Route
         }
 
         if ($matchedRoute === null) {
-            self::sendResponse(['error' => 'Route not found', 'path' => $path], 404);
+            if (self::$fallback !== null) {
+                self::sendResponse(self::invokeAction(self::$fallback, [], new Request()));
+                return;
+            }
+            self::sendResponse(Response::error('Route tidak ditemukan.', 404), 404);
             return;
         }
 

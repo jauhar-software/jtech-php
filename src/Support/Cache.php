@@ -14,7 +14,7 @@ class Cache
     private static array $drivers = [];
     private static array $config = [
         'file' => [
-            'path' => __DIR__ . '/../../storage/cache',
+            'path' => null,
         ],
         'redis' => [
             'host' => '127.0.0.1',
@@ -47,8 +47,10 @@ class Cache
         $driver = $driver ?? self::$defaultDriver ?? 'file';
 
         if (!isset(self::$drivers[$driver])) {
+            $filePath = self::$config['file']['path']
+                ?? ((defined('ROOTPATH') ? ROOTPATH : dirname(__DIR__, 2)) . '/storage/cache');
             self::$drivers[$driver] = match ($driver) {
-                'file'  => new FileCacheStore(self::$config['file']['path']),
+                'file'  => new FileCacheStore($filePath),
                 'array' => new ArrayCacheStore(),
                 'apcu'  => new ApcuCacheStore(self::$config['apcu']['prefix'] ?? 'jtech_cache:'),
                 'redis' => new RedisCacheStore(self::$config['redis']),

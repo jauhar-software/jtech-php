@@ -6,10 +6,10 @@ namespace Jtech\Middleware;
 
 use App\Models\User;
 use Closure;
-use Throwable;
 use Jtech\Auth\Jwt;
 use Jtech\Http\Request;
 use Jtech\Http\Response;
+use Throwable;
 
 class JwtAuthMiddleware
 {
@@ -23,17 +23,26 @@ class JwtAuthMiddleware
 
         try {
             $payload = Jwt::decode($token);
-            // Simpan payload JWT ke $_SERVER['JWT_USER'] agar mudah diakses di controller
+            // Simpan payload JWT ke $_SERVER['JWT_PAYLOAD'] agar mudah diakses di controller
             $_SERVER['JWT_PAYLOAD'] = $payload;
 
-            $user = User::where('id', $payload['id'])->first();
-            if (!$user && !$user->is_active) {
+            $userId = $payload['id'] ?? $payload['sub'] ?? null;
+            $user = $userId !== null ? User::where('id', $userId)->first() : null;
+
+            if (!$user) {
+                return Response::error('Unauthorized: Kredensial tidak sah.', 401);
+            }
+
+            $isActive = method_exists($user, 'isActive')
+                ? $user->isActive()
+                : (bool) ($user->is_active ?? true);
+            if (!$isActive) {
                 return Response::error('Unauthorized: Kredensial tidak sah.', 401);
             }
 
             $request->setUserResolver($user);
-        } catch (Throwable $e) {
-            return Response::error('Unauthorized: ' . $e->getMessage(), 401);
+        } catch (Throwable) {
+            return Response::error('Unauthorized', 401);
         }
 
         return $next($request);

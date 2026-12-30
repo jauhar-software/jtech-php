@@ -31,7 +31,8 @@ class RateLimitMiddleware
         $this->decaySeconds = $decaySeconds ?? (int) Env::get('RATE_LIMIT_DECAY', 60);
         $this->driver = strtolower($driver ?? (string) Env::get('RATE_LIMIT_DRIVER', 'file'));
         $this->dbConnection = $dbConnection ?? Env::get('RATE_LIMIT_CONNECTION', null);
-        $this->storagePath = $storagePath ?? dirname(__DIR__, 3) . '/storage/cache/rate_limit';
+        $this->storagePath = $storagePath
+            ?? ((defined('ROOTPATH') ? ROOTPATH : dirname(__DIR__, 2)) . '/storage/cache/rate_limit');
 
         if ($this->driver === 'file' && !is_dir($this->storagePath)) {
             mkdir($this->storagePath, 0775, true);
@@ -97,13 +98,25 @@ class RateLimitMiddleware
             // Satu statement atomik (unique rate_key): increment tidak bisa
             // hilang dan tidak ada jendela check-then-act antar proses.
             // Jendela berakhir bila reset_at <= now: attempts kembali ke 1.
-            $conn->query(
-                "INSERT INTO {$this->dbTable} (rate_key, attempts, reset_at) VALUES (?, 1, ?)
-                 ON DUPLICATE KEY UPDATE
-                    attempts = IF(reset_at <= ?, 1, attempts + 1),
-                    reset_at = IF(reset_at <= ?, ?, reset_at)",
-                [$key, $resetAt, $now, $now, $resetAt]
-            );
+            $driverName = (string) $conn->getPdo()->getAttribute(\PDO::ATTR_DRIVER_NAME);
+
+            if ($driverName === 'sqlite') {
+                $conn->query(
+                    "INSERT INTO {$this->dbTable} (rate_key, attempts, reset_at) VALUES (?, 1, ?)
+                     ON CONFLICT(rate_key) DO UPDATE SET
+                        attempts = CASE WHEN {$this->dbTable}.reset_at <= ? THEN 1 ELSE {$this->dbTable}.attempts + 1 END,
+                        reset_at = CASE WHEN {$this->dbTable}.reset_at <= ? THEN ? ELSE {$this->dbTable}.reset_at END",
+                    [$key, $resetAt, $now, $now, $resetAt]
+                );
+            } else {
+                $conn->query(
+                    "INSERT INTO {$this->dbTable} (rate_key, attempts, reset_at) VALUES (?, 1, ?)
+                     ON DUPLICATE KEY UPDATE
+                        attempts = IF(reset_at <= ?, 1, attempts + 1),
+                        reset_at = IF(reset_at <= ?, ?, reset_at)",
+                    [$key, $resetAt, $now, $now, $resetAt]
+                );
+            }
 
             $row = $conn->query(
                 "SELECT attempts, reset_at FROM {$this->dbTable} WHERE rate_key = ?",

@@ -1,5 +1,6 @@
 {
     "name": "jauhar/jtech",
+    "description": "Core engine for Jtech PHP REST API applications (router, ORM, auth, middleware).",
     "type": "library",
     "license": "MIT",
     "autoload": {
@@ -10,15 +11,26 @@
             "src/helpers.php"
         ]
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Jtech\\Tests\\": "tests/"
+        }
+    },
     "authors": [
         {
             "name": "jauharimtikhan",
             "email": "jauhar.imtikhan@gmail.com"
         }
     ],
-    "require": {},
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "nesbot/carbon": "^3.16"
+    },
     "require-dev": {
-        "nesbot/carbon": "^3.17",
-        "vlucas/phpdotenv": "^5.8"
+        "phpunit/phpunit": "^11.5"
+    },
+    "scripts": {
+        "test": "phpunit"
     }
 }

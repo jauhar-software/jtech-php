@@ -6,55 +6,113 @@ namespace Jtech\Auth;
 
 use App\Models\User;
 use Carbon\Carbon;
+use Jtech\Support\Env;
+use RuntimeException;
+use Throwable;
 
 class Bearer
 {
     /**
-     * 
-     * @param User $user
-     * @return void
+     * Buat Bearer token untuk user.
+     *
+     * Format: signature:base64(user_id):salt. Signature dihitung dengan
+     * HMAC memakai secret server (JWT_SECRET, fallback APP_KEY) — salt yang
+     * ikut di token BUKAN kunci, jadi token tidak bisa dipalsukan hanya
+     * dengan mengetahui user_id. Secret wajib dikonfigurasi di .env.
+     *
+     * Kontrak: token plaintext hanya boleh tampil sekali saat dibuat;
+     * yang disimpan ke kolom api_tokens.token adalah hash('sha256', token).
      */
-    public static function make(User $user)
+    public static function make(User $user): string
     {
-        $salt = substr(md5(uniqid(bin2hex(random_bytes(8)), true)), 0, 8);
+        $salt = bin2hex(random_bytes(8));
+        $signature = hash_hmac('sha256', $salt . ':' . $user->id, self::secret());
+        $raw = $signature . ':' . base64_encode((string) $user->id) . ':' . $salt;
 
-        $payload = hash_hmac('sha256', $user->id, $salt);
-        $raw = $payload . ":" . base64_encode($user->id) . ":" . $salt;
         return base64_encode($raw);
     }
 
     public static function verify(string $rawtoken): bool|User
     {
-        $token = base64_decode($rawtoken);
-        $separate = explode(":", $token);
-        if (count($separate) !== 3) {
-            return false;
-        }
-        $payload = base64_decode($separate[1]);
-        $signature = hash_hmac("sha256", $payload, $separate[2]);
-        if (!hash_equals($separate[0], $signature)) {
+        $token = base64_decode($rawtoken, true);
+        if ($token === false) {
             return false;
         }
 
-        $user = User::with('apiToken')->find($payload);
+        $separate = explode(':', $token);
+        if (count($separate) !== 3) {
+            return false;
+        }
+
+        [$signature, $encodedUserId, $salt] = $separate;
+        $userId = base64_decode($encodedUserId, true);
+        if ($userId === false || $userId === '') {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', $salt . ':' . $userId, self::secret());
+        if (!hash_equals($expected, $signature)) {
+            return false;
+        }
+
+        try {
+            $user = User::with('apiToken')->find($userId);
+        } catch (Throwable) {
+            $user = User::find($userId);
+        }
+
         if (!$user) {
             return false;
         }
 
-        if (!$user->is_active) {
+        // Kolom is_active hanya ditolak bila memang ada di tabel & falsy,
+        // supaya model tanpa kolom itu tetap bisa memakai Bearer.
+        $isActiveRaw = method_exists($user, 'getRawAttribute')
+            ? $user->getRawAttribute('is_active')
+            : ($user->is_active ?? null);
+        if ($isActiveRaw !== null && !$isActiveRaw) {
             return false;
         }
+
+        $apiToken = null;
+        try {
+            $apiToken = $user->apiToken;
+        } catch (Throwable) {
+            $apiToken = null;
+        }
+
+        // Bila baris token tersimpan, hash-nya wajib cocok — ini yang
+        // membuat token hasil registrasi/login lama tidak bisa dipalsukan
+        // ulang setelah token diganti (logout/login baru).
+        if ($apiToken && !empty($apiToken->token)) {
+            if (!hash_equals((string) $apiToken->token, hash('sha256', $rawtoken))) {
+                return false;
+            }
+        }
+
+        $expiresAt = $apiToken?->expires_at ?? null;
+
         $payload = [
             'id' => $user->id,
             'name' => $user->name,
-            'username' => $user->username,
-            'role' => $user->role,
-            'is_active' => $user->is_active,
+            'username' => $user->username ?? null,
+            'role' => $user->role ?? null,
+            'is_active' => $user->is_active ?? true,
             'api_token' => [
-                'expires_at' => Carbon::parse($user->apiToken->expires_at)->toISOString()
-            ]
+                'expires_at' => $expiresAt ? Carbon::parse($expiresAt)->toISOString() : null,
+            ],
         ];
 
-        return (new User)->hydrate($payload);
+        return (new User())->hydrate($payload);
+    }
+
+    private static function secret(): string
+    {
+        $secret = Env::get('JWT_SECRET') ?: Env::get('APP_KEY');
+        if (!$secret || strlen((string) $secret) < 16) {
+            throw new RuntimeException('JWT_SECRET atau APP_KEY belum dikonfigurasi di .env (minimal 16 karakter).');
+        }
+
+        return (string) $secret;
     }
 }
